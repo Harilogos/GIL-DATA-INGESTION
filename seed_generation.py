@@ -2,13 +2,15 @@ import pandas as pd
 from db.database import SessionLocal
 from db.models import PlantMetadata, WindGeneration, SolarGeneration
 from datetime import datetime
+from file_path import file_path
+
 
 def seed_generation():
     db = SessionLocal()
     try:
         print("Reading generation data from Excel...")
-        file_path = 'DATA\SEP\Generation_Sept_25.xlsx'
-        df = pd.read_excel(file_path)
+        
+        df = pd.read_excel(file_path, sheet_name='Slot_Wise_Data')
 
         # Using hardcoded plant_id = 1 as requested
         plant_id = 1
@@ -34,14 +36,22 @@ def seed_generation():
                 gen_date = datetime.strptime(str(row['Date']).split(' ')[0], '%Y-%m-%d').date()
             
             # Time format handles HH:MM or HH:MM:SS
-            time_str = str(row['slot'])
-            if ':' in time_str:
+            time_str = str(row['Slot']).strip()
+            if time_str.startswith('24:00'):
+                gen_time = datetime.strptime('00:00', '%H:%M').time()
+            elif ':' in time_str:
                 gen_time = datetime.strptime(time_str, '%H:%M' if len(time_str.split(':')) == 2 else '%H:%M:%S').time()
             else:
                 continue
 
             serial = str(row['serial_number'])
-            value = float(row['final kwh units'])
+            value = float(row['Generation_value'])
+            
+            # Safely handle the actual_generation column
+            gen_before_losses = None
+            if 'actual_generation' in row and pd.notna(row['actual_generation']):
+                gen_before_losses = float(row['actual_generation'])
+                
             gen_type = str(row['generation_type']).upper()
 
             # Create a key for duplicate checking
@@ -54,7 +64,8 @@ def seed_generation():
                         serial_number=serial,
                         generation_date=gen_date,
                         generation_time=gen_time,
-                        generation_value=value
+                        generation_value=value,
+                        generation_before_losses=gen_before_losses
                     ))
                     existing_wind.add(key) # Add to set to prevent internal duplicates
             elif gen_type == 'SOLAR':
@@ -64,7 +75,8 @@ def seed_generation():
                         serial_number=serial,
                         generation_date=gen_date,
                         generation_time=gen_time,
-                        generation_value=value
+                        generation_value=value,
+                        generation_before_losses=gen_before_losses
                     ))
                     existing_solar.add(key)
 

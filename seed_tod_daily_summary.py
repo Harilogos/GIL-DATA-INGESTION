@@ -2,12 +2,12 @@ import pandas as pd
 from db.database import SessionLocal
 from db.models import TodDailySummary
 from datetime import datetime
+from file_path import file_path
 
 def seed_tod_daily_summary():
     db = SessionLocal()
     try:
         print("Reading TOD daily summary data from Excel...")
-        file_path = 'DATA\SEP\settlement_SEP.xlsx'
         df = pd.read_excel(file_path, sheet_name='TOD_Wise_Summary')
 
         # Duplicate prevention: fetch existing keys (summary_date, tod_slot)

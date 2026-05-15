@@ -1,17 +1,13 @@
 import pandas as pd
 from db.database import SessionLocal
 from db.models import MonthlyBankingSettlement
-
+from file_path import file_path
 
 def seed_monthly_banking():
     db = SessionLocal()
     try:
         print("Reading monthly banking summary data from Excel...")
-        file_path = 'DATA\SEP\settlement_SEP.xlsx'
         df = pd.read_excel(file_path, sheet_name='Monthly_Summary')
-
-        # Since the sheet doesn't have a date, we use August 2025 as per file name
-        settlement_month = "2025-09"
 
         # Duplicate prevention: fetch existing keys (settlement_month, tod_slot)
         print("Fetching existing monthly banking record keys...")
@@ -21,6 +17,7 @@ def seed_monthly_banking():
         new_records = []
         for index, row in df.iterrows():
             tod_slot = str(row['TOD_slot']).strip()
+            settlement_month_val = str(row['month']).strip()
 
             # Helper to clean and convert to float
             def to_float(val):
@@ -30,10 +27,10 @@ def seed_monthly_banking():
                 except:
                     return 0.0
 
-            key = (settlement_month, tod_slot)
+            key = (settlement_month_val, tod_slot)
             if key not in existing_keys:
                 new_records.append(MonthlyBankingSettlement(
-                    settlement_month=settlement_month,
+                    settlement_month=settlement_month_val,
                     tod_slot=tod_slot,
                     generation_value=to_float(row['Generation_value']),
                     allocated_consumption=to_float(row['allocated_consumption']),

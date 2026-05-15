@@ -2,12 +2,12 @@ import pandas as pd
 from db.database import SessionLocal
 from db.models import SlotSummary
 from datetime import datetime
+from file_path import file_path
 
 def seed_slot_summary():
     db = SessionLocal()
     try:
         print("Reading slot summary data from Excel...")
-        file_path = 'DATA\SEP\settlement_SEP.xlsx'
         df = pd.read_excel(file_path, sheet_name='Date_Slot_Summary')
 
         # Duplicate prevention: fetch existing keys (summary_date, summary_time)

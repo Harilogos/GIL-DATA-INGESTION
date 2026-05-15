@@ -2,13 +2,17 @@ import pandas as pd
 from db.database import SessionLocal
 from db.models import ConsumptionData
 from datetime import datetime
+from file_path import file_path
 
 def seed_consumption():
     db = SessionLocal()
     try:
         print("Reading consumption data from Excel...")
-        file_path = 'DATA\SEP\SEP_25_CONS.xlsx'
-        df = pd.read_excel(file_path)
+        df = pd.read_excel(file_path, sheet_name='Slot_Wise_Data')
+
+        # Keep only one row per Date and Slot
+        if 'Date' in df.columns and 'Slot' in df.columns:
+            df = df.drop_duplicates(subset=['Date', 'Slot'])
 
         # Duplicate prevention: fetch existing keys
         print("Fetching existing consumption record keys...")
@@ -24,14 +28,16 @@ def seed_consumption():
                 cons_date = datetime.strptime(str(row['Date']).split(' ')[0], '%Y-%m-%d').date()
 
             # Time parsing (Slot)
-            time_str = str(row['Slot'])
-            if ':' in time_str:
+            time_str = str(row['Slot']).strip()
+            if time_str.startswith('24:00'):
+                cons_time = datetime.strptime('00:00', '%H:%M').time()
+            elif ':' in time_str:
                 cons_time = datetime.strptime(time_str, '%H:%M' if len(time_str.split(':')) == 2 else '%H:%M:%S').time()
             else:
                 continue
 
-            # Value parsing (Final KWH) - handling commas if present
-            raw_value = str(row['Final KWH']).replace(',', '')
+            # Value parsing (Slot_Total_Consumption) - handling commas if present
+            raw_value = str(row['Slot_Total_Consumption']).replace(',', '')
             try:
                 value = float(raw_value)
             except ValueError:

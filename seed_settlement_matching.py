@@ -2,12 +2,13 @@ import pandas as pd
 from db.database import SessionLocal
 from db.models import SettlementMatching, PlantMetadata
 from datetime import datetime
+from file_path import file_path
+
 
 def seed_settlement_matching():
     db = SessionLocal()
     try:
         print("Reading settlement matching data from Excel...")
-        file_path = 'DATA\SEP\settlement_SEP.xlsx'
         # Using the identified sheet name
         df = pd.read_excel(file_path, sheet_name='Slot_Wise_Data')
 
@@ -36,7 +37,7 @@ def seed_settlement_matching():
 
             # Time parsing (Slot)
             time_str = str(row['Slot']).strip()
-            if time_str == '24:00' or time_str == '24:00:00':
+            if time_str.startswith('24:00'):
                 s_time = datetime.strptime('00:00', '%H:%M').time()
             elif ':' in time_str:
                 try:
@@ -58,6 +59,11 @@ def seed_settlement_matching():
                 except:
                     return 0.0
 
+            # Safely handle the new actual_generation column
+            gen_before_losses = 0.0
+            if 'actual_generation' in row and pd.notna(row['actual_generation']):
+                gen_before_losses = to_float(row['actual_generation'])
+
             key = (serial, s_date, s_time)
             if key not in existing_keys:
                 new_records.append(SettlementMatching(
@@ -67,11 +73,12 @@ def seed_settlement_matching():
                     serial_number=serial,
                     generation_type=gen_type,
                     generation_value=to_float(row['Generation_value']),
+                    generation_before_losses=gen_before_losses,
                     slot_total_consumption=to_float(row['Slot_Total_Consumption']),
-                    allocated_consumption=to_float(row['Allocated_Consumption']),
-                    surplus_generation=to_float(row['Surplus_Generation']),
+                    allocated_consumption=to_float(row['allocated_consumption']),
+                    surplus_generation=to_float(row['surplus_generation']),
                     surplus_gen_with_banking=to_float(row['surplus_gen_with_banking']),
-                    matched_settlement=to_float(row['Matched_Settlement'])
+                    matched_settlement=to_float(row['matched_settlement'])
                 ))
                 existing_keys.add(key)
 
